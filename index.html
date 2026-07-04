@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>สรุปเวลาและชั่วโมงทำงาน</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #007BFF;
+            font-size: 24px;
+            margin-top: 5px;
+        }
+        .upload-section {
+            text-align: center;
+            margin: 20px 0;
+            padding: 30px 15px;
+            border: 2px dashed #007BFF;
+            border-radius: 8px;
+            background-color: #f8fbff;
+        }
+        input[type="file"] {
+            font-size: 16px;
+            cursor: pointer;
+            max-width: 100%;
+        }
+        
+        /* สไตล์ส่วนกรองข้อมูล (Responsive) */
+        .filter-section {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 calc(50% - 12px); /* แบ่งเป็น 2 คอลัมน์บนจอขนาดกลาง */
+            min-width: 200px;
+        }
+        .filter-group label {
+            white-space: nowrap;
+            font-size: 14px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 15px;
+            background-color: #fff;
+        }
+        .search-box {
+            flex: 1 1 100%; /* ช่องค้นหาขยายเต็มแถว */
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 15px;
+            color: white;
+            font-weight: 500;
+            transition: background 0.2s;
+            text-align: center;
+        }
+        .btn-primary { background-color: #007BFF; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #5a6268; }
+
+        /* ตัวครอบสำหรับตารางสไลด์ได้บนมือถือ */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px; /* บังคับความกว้างขั้นต่ำของตารางเพื่อให้ไม่เบียดกันบนมือถือ */
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 14px;
+        }
+        th {
+            background-color: #007BFF;
+            color: white;
+            white-space: nowrap;
+        }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        tr:hover { background-color: #f1f1f1; }
+        .time-in { color: #28a745; font-weight: bold; }
+        .time-out { color: #dc3545; font-weight: bold; }
+        .work-hours { color: #17a2b8; font-weight: bold; }
+        
+        .record-count {
+            text-align: right;
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+
+        /* 📱 CSS สำหรับการแสดงผลบนมือถือ (หน้าจอขนาดเล็กกว่า 768px) */
+        @media (max-width: 768px) {
+            body {
+                padding: 0; /* เอาขอบหน้าเว็บออกทั้งหมด */
+                background-color: #fff;
+            }
+            .container {
+                padding: 15px 10px;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            h1 {
+                font-size: 20px;
+            }
+            .filter-group {
+                flex: 1 1 100%; /* ปรับให้ตัวเลือกวันที่เรียงตัวเป็น 1 แถวต่อ 1 ตัว */
+            }
+            .filter-section {
+                padding: 10px;
+                gap: 10px;
+            }
+            th, td {
+                padding: 8px 5px;
+                font-size: 13px; /* ย่อขนาดตัวอักษรลงเล็กน้อยเพื่อให้อ่านง่ายขึ้น */
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ระบบสรุปเวลาและชั่วโมงทำงาน</h1>
+    
+    <div class="upload-section">
+        <label for="fileInput" style="font-size: 16px;"><strong>อัปโหลดไฟล์บันทึกเวลา (.txt)</strong></label><br><br>
+        <input type="file" id="fileInput" accept=".txt">
+    </div>
+
+    <div id="tableContainer" style="display: none;">
+        
+        <div class="filter-section">
+            <div class="filter-group">
+                <label for="startDate"><strong>ตั้งแต่วันที่:</strong></label>
+                <input type="date" id="startDate" class="form-control">
+            </div>
+            <div class="filter-group">
+                <label for="endDate"><strong>ถึงวันที่:</strong></label>
+                <input type="date" id="endDate" class="form-control">
+            </div>
+            <input type="text" id="searchInput" class="form-control search-box" placeholder="🔍 พิมพ์เพื่อค้นหารหัส, ชื่อ...">
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="filterTable()">กรองข้อมูล</button>
+                <button class="btn btn-secondary" onclick="resetFilters()">ล้างตัวกรอง</button>
+            </div>
+        </div>
+
+        <div class="record-count" id="recordCount"></div>
+
+        <div class="table-responsive">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>ลำดับ</th>
+                        <th>รหัสพนักงาน</th>
+                        <th>ชื่อพนักงาน</th>
+                        <th>วันที่ (ปี/เดือน/วัน)</th>
+                        <th>เวลาเข้างาน</th>
+                        <th>เวลาออกงาน</th>
+                        <th>ชั่วโมงทำงาน</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            processData(content);
+        };
+        reader.readAsText(file, 'UTF-8');
+    });
+
+    function calculateWorkingHours(timeInStr, timeOutStr) {
+        if (!timeInStr || !timeOutStr || timeOutStr === '-') return '-';
+        
+        const inParts = timeInStr.split(':').map(Number);
+        const outParts = timeOutStr.split(':').map(Number);
+        
+        const inMinutes = (inParts[0] * 60) + inParts[1];
+        const outMinutes = (outParts[0] * 60) + outParts[1];
+        
+        let diffMinutes = outMinutes - inMinutes;
+        if (diffMinutes < 0) return '-'; 
+        
+        const hours = Math.floor(diffMinutes / 60);
+        const minutes = diffMinutes % 60;
+        
+        if (minutes === 0) {
+            return `${hours} ชม.`;
+        }
+        return `${hours} ชม. ${minutes} น.`;
+    }
+
+    function processData(text) {
+        const lines = text.split(/\r?\n/);
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = ''; 
+
+        const summaryData = {};
+
+        for (let i = 2; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+
+            const parts = line.split('\t');
+            
+            if (parts.length >= 7) {
+                const enNo = parts[2].trim();
+                const name = parts[3].trim() || '-';
+                const dateTimeStr = parts[6].trim(); 
+                
+                const dtParts = dateTimeStr.split(/\s+/);
+                
+                if (dtParts.length >= 2) {
+                    const date = dtParts[0]; 
+                    const time = dtParts[1];
+                    
+                    const key = enNo + "_" + date;
+
+                    if (!summaryData[key]) {
+                        summaryData[key] = { enNo: enNo, name: name, date: date, times: [] };
+                    }
+                    if (summaryData[key].name === '-' && name !== '-') {
+                        summaryData[key].name = name;
+                    }
+                    
+                    summaryData[key].times.push(time);
+                }
+            }
+        }
+        
+        const results = Object.values(summaryData);
+        
+        results.sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return a.enNo.localeCompare(b.enNo);
+        });
+
+        results.forEach((data, index) => {
+            data.times.sort();
+            const timeIn = data.times[0];
+            const timeOut = data.times.length > 1 ? data.times[data.times.length - 1] : '-';
+            
+            const totalWorkTime = calculateWorkingHours(timeIn, timeOut);
+            
+            const tr = document.createElement('tr');
+            const formattedDate = data.date.replace(/\//g, '-');
+            tr.setAttribute('data-date', formattedDate);
+            
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${data.enNo}</td>
+                <td>${data.name}</td>
+                <td>${data.date}</td>
+                <td class="time-in">${timeIn}</td>
+                <td class="time-out">${timeOut}</td>
+                <td class="work-hours">${totalWorkTime}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        document.getElementById('tableContainer').style.display = 'block';
+        updateRecordCount();
+    }
+
+    function filterTable() {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        
+        const rows = document.getElementById('tableBody').getElementsByTagName('tr');
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const rowDate = row.getAttribute('data-date'); 
+            const rowText = row.textContent.toLowerCase();
+            
+            let isDateMatch = true;
+            let isTextMatch = true;
+
+            if (startDate && rowDate < startDate) isDateMatch = false;
+            if (endDate && rowDate > endDate) isDateMatch = false;
+            if (searchText && !rowText.includes(searchText)) isTextMatch = false;
+
+            if (isDateMatch && isTextMatch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        }
+        updateRecordCount();
+    }
+
+    function resetFilters() {
+        document.getElementById('startDate').value = '';
+        document.getElementById('endDate').value = '';
+        document.getElementById('searchInput').value = '';
+        filterTable(); 
+    }
+
+    document.getElementById('searchInput').addEventListener('keyup', filterTable);
+    document.getElementById('startDate').addEventListener('change', filterTable);
+    document.getElementById('endDate').addEventListener('change', filterTable);
+
+    function updateRecordCount() {
+        const rows = document.getElementById('tableBody').getElementsByTagName('tr');
+        let count = 0;
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].style.display !== 'none') {
+                count++;
+            }
+        }
+        document.getElementById('recordCount').innerText = `แสดงผลทั้งหมด ${count} รายการ`;
+    }
+</script>
+
+</body>
+</html>
